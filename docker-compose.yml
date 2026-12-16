@@ -1,0 +1,36 @@
+# Two app replicas share one Redis, so the limit holds across both.
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 10
+
+  app1:
+    build: .
+    environment:
+      REDIS_ADDR: redis:6379
+      INSTANCE_ID: app1
+      RATE_CAPACITY: "10"
+      RATE_REFILL_PER_SECOND: "5"
+    ports:
+      - "8081:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  app2:
+    build: .
+    environment:
+      REDIS_ADDR: redis:6379
+      INSTANCE_ID: app2
+      RATE_CAPACITY: "10"
+      RATE_REFILL_PER_SECOND: "5"
+    ports:
+      - "8082:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
